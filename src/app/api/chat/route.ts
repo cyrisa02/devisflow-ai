@@ -16,10 +16,7 @@ export async function POST(req: NextRequest) {
     const hasImage = messages.some((msg: any) => msg.image);
 
     // Modèle vision si image, sinon modèle texte rapide
-    const model = hasImage
-      ? "llama-3.2-11b-vision-preview"
-      : "qwen/qwen3.8-27b";
-
+    const model = hasImage ? "qwen/qwen3.8-27b" : "qwen/qwen3.8-27b";
     const systemPrompt = `Tu es un assistant expert en devis pour tous corps d'état (plomberie, électricité, maçonnerie, rénovation).
 Tu analyses les problèmes décrits par les clients et tu fournis des estimations de devis claires et professionnelles.
 Réponds en français, de manière structurée avec du Markdown si nécessaire.
