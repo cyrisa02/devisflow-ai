@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
@@ -29,40 +28,27 @@ export default function ChatPage() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 15 * 1024 * 1024) {
       alert("Image trop lourde (max 15MB avant compression)");
       return;
     }
-
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
-        // Créer un canvas pour compresser
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
-
-        // Redimensionner à max 1024px de large (suffisant pour Qwen)
         const MAX_WIDTH = 1024;
         let width = img.width;
         let height = img.height;
-
         if (width > MAX_WIDTH) {
           height = (height * MAX_WIDTH) / width;
           width = MAX_WIDTH;
         }
-
         canvas.width = width;
         canvas.height = height;
-
-        // Dessiner l'image redimensionnée
         ctx?.drawImage(img, 0, 0, width, height);
-
-        // Convertir en JPEG compressé (qualité 0.7 = bon compromis)
         const compressedBase64 = canvas.toDataURL("image/jpeg", 0.7);
-
-        // Vérifier la taille finale
         const sizeInBytes = (compressedBase64.length * 3) / 4;
         if (sizeInBytes > 900 * 1024) {
           alert(
@@ -70,7 +56,6 @@ export default function ChatPage() {
           );
           return;
         }
-
         setImage(compressedBase64);
       };
       img.src = event.target?.result as string;
@@ -98,7 +83,7 @@ export default function ChatPage() {
     }
 
     let userContent = input.trim();
-    if (userEmail && !userContent.includes("Email")) {
+    if (userEmail && !userContent.toLowerCase().includes("email")) {
       userContent = `Email : ${userEmail}\n\n${userContent}`;
     }
 
@@ -112,7 +97,7 @@ export default function ChatPage() {
     setMessages(newMessages);
     setInput("");
     setImage(null);
-    setShowEmailField(false); // On cache le champ email après le premier message
+    setShowEmailField(false);
     setLoading(true);
 
     if (textareaRef.current) textareaRef.current.style.height = "auto";
@@ -134,13 +119,20 @@ export default function ChatPage() {
       } else {
         setMessages([
           ...newMessages,
-          { role: "assistant", content: `Erreur: ${data.error}` },
+          {
+            role: "assistant",
+            content: `Erreur: ${data.error || "Erreur inconnue"}`,
+          },
         ]);
       }
     } catch (error) {
+      console.error("Erreur fetch:", error);
       setMessages([
         ...newMessages,
-        { role: "assistant", content: "Erreur de connexion au serveur" },
+        {
+          role: "assistant",
+          content: "Erreur de connexion au serveur. Réessaie dans un instant.",
+        },
       ]);
     } finally {
       setLoading(false);
@@ -156,7 +148,6 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      {/* Header avec bouton retour */}
       <header className="bg-white border-b px-6 py-4 shadow-sm flex-shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
@@ -188,7 +179,6 @@ export default function ChatPage() {
         </div>
       </header>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {messages.length === 0 && (
           <div className="text-center text-gray-400 mt-20">
@@ -204,9 +194,7 @@ export default function ChatPage() {
         {messages.map((msg, idx) => (
           <div
             key={idx}
-            className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
-            }`}
+            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
               className={`max-w-3xl rounded-2xl px-4 py-3 ${
@@ -222,7 +210,6 @@ export default function ChatPage() {
                   className="max-w-xs rounded-lg mb-2"
                 />
               )}
-
               {msg.role === "assistant" ? (
                 <div className="prose prose-sm max-w-none">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -253,11 +240,9 @@ export default function ChatPage() {
             </div>
           </div>
         )}
-
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
       <div className="bg-white border-t p-4 flex-shrink-0">
         {image && (
           <div className="mb-2 relative inline-block">
@@ -271,7 +256,6 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* Champ email - affiché uniquement au début */}
         {showEmailField && (
           <div className="mb-3">
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -296,7 +280,6 @@ export default function ChatPage() {
             onChange={handleImageUpload}
             className="hidden"
           />
-
           <button
             onClick={() => fileInputRef.current?.click()}
             className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0"
@@ -317,7 +300,6 @@ export default function ChatPage() {
               />
             </svg>
           </button>
-
           <textarea
             ref={textareaRef}
             value={input}
@@ -331,7 +313,6 @@ export default function ChatPage() {
             className="flex-1 border border-gray-300 rounded-lg px-4 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[42px] max-h-[200px]"
             disabled={loading}
           />
-
           <button
             onClick={sendMessage}
             disabled={loading || (!input.trim() && !image)}
